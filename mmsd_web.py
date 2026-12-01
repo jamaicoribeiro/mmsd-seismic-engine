@@ -186,6 +186,12 @@ def main():
 
     motor = obter_motor(nao_linear)
     rup = dist if tipo_dist.startswith("À rutura") else None
+    hipocentral = rup is None
+    if hipocentral and dist < prof:
+        st.warning(f"⚠️ A distância hipocentral ({dist:.0f} km) não pode ser menor do que a "
+                   f"profundidade ({prof:.0f} km), porque é medida até ao foco do sismo. "
+                   f"Foi usada a distância mínima possível: {prof:.0f} km.")
+        dist = prof
     try:
         r = motor.estimar_pga(mw, dist, vs30, profundidade_km=prof, r_rutura_km=rup)
     except ValueError as e:
@@ -230,7 +236,8 @@ def main():
     with aba2:
         st.subheader("Como a aceleração diminui com a distância")
         st.caption(f"Mw {mw:.1f}: rocha firme comparada com o solo escolhido (VS30 = {vs30:.0f} m/s).")
-        dists = np.unique(np.round(np.logspace(0, np.log10(200), 40), 1))
+        d_min = max(1.0, prof) if hipocentral else 1.0
+        dists = np.unique(np.round(np.logspace(np.log10(d_min), np.log10(max(200.0, d_min * 2)), 40), 1))
         curva_rocha, curva_solo = [], []
         for d in dists:
             curva_rocha.append(motor.estimar_pga(mw, float(d), 760.0)["pga_cm_s2"])
